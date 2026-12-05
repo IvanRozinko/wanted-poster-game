@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wanted Poster Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Bitter:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="layout">
+
+    <!-- ===== The game, as the member sees it ===== -->
+    <main class="phone" id="phone" aria-label="Wanted poster reward game">
+
+      <header class="top-bar">
+        <div class="balance-pill" id="balance-pill">
+          <span id="balance-icon"></span>
+          <span id="balance-value"></span>
+        </div>
+        <button class="icon-button" id="mute-button" aria-label="Sound on">♪</button>
+      </header>
+
+      <section class="stage">
+        <div class="poster-hanger">
+          <span class="nail nail--left"></span>
+          <span class="nail nail--right"></span>
+
+          <div class="poster">
+            <div class="poster-title">WANTED</div>
+            <div class="poster-subtitle">FOR AN HONEST REVIEW</div>
+
+            <div class="portrait" id="portrait">
+              <img id="portrait-image" alt="">
+            </div>
+            <div class="product-name" id="product-name"></div>
+
+            <div class="bounty-label">~ Bounty ~</div>
+            <div class="slot-row" id="slot-row">
+              <div class="slot"></div>
+              <div class="slot"></div>
+              <div class="slot"></div>
+              <canvas class="dust-canvas" id="dust-canvas" aria-label="Dust layer: drag to scratch it off"></canvas>
+            </div>
+
+            <div class="paytable" id="paytable"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="host">
+        <img class="host-portrait" src="characters/miss-kiss.svg" alt="Miss Kiss">
+        <div class="speech-bubble" id="host-message" aria-live="polite"></div>
+        <img class="muffin" id="muffin" src="characters/muffin_static_default_idle.png" alt="Muffin the donkey">
+      </footer>
+
+      <button class="reveal-all-button" id="reveal-all-button">Reveal all</button>
+
+      <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+        <div class="result-card" id="result-card">
+          <img id="result-image" alt="">
+          <h2 id="result-title"></h2>
+          <div class="result-amount" id="result-amount"></div>
+          <p id="result-text"></p>
+          <button class="button" id="next-button">Scan next product</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===== Reviewer controls: demo only, not part of the member app ===== -->
+    <aside class="reviewer-panel" aria-label="Reviewer controls">
+      <span class="reviewer-badge">Reviewer controls · not in the member app</span>
+      <h1>Wanted: your review</h1>
+      <p>
+        The reward game after the new <b>scan a product + review</b> activity. The product the member
+        scanned becomes the "outlaw" on a dusty poster. Scratch the dust off to reveal the bounty:
+        three matching badges win.
+      </p>
+
+      <h3>What did the member scan?</h3>
+      <div class="product-picker" id="product-picker"></div>
+      <input type="file" id="photo-input" accept="image/*" hidden>
+      <div class="control-row">
+        <input type="text" id="photo-name-input" placeholder="Name for your photo" maxlength="28"
+               aria-label="Product name for your photo">
+      </div>
+      <p class="note note--error" id="photo-error" role="alert" hidden></p>
+
+      <h3>Outcome</h3>
+      <div class="control-row">
+        <select id="outcome-select" aria-label="Outcome">
+          <option value="">Random (server odds)</option>
+          <option value="win">Force a win</option>
+          <option value="lose">Force a miss</option>
+        </select>
+        <button class="button button--small" id="new-poster-button">New poster</button>
+      </div>
+      <p class="note">
+        The outcome switch exists only so you can see both endings quickly. In production the server
+        draws the result and the client can't influence it.
+      </p>
+
+      <details>
+        <summary>How it works</summary>
+        <ul>
+          <li><b>Outcome first, scratch second.</b> The result is drawn (here by a mock of the server call)
+            before the poster appears. Scratching only reveals it.</li>
+          <li><b>Odds:</b> <span id="odds-line"></span></li>
+          <li><b>The reward never depends on the review's rating.</b> Paying more for 5 stars would buy biased reviews.</li>
+          <li><b>Any product image works.</b> Packshots are fitted, photos are cropped, and both get the same
+            sepia print look.</li>
+          <li>Each badge reveals itself once about half its dust is gone. "Reveal all" covers desktop and accessibility.</li>
+        </ul>
+      </details>
+      <p class="note">Product names and packshots are made-up samples. The characters come from the case study.</p>
+    </aside>
+
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

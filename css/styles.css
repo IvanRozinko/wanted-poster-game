@@ -1,0 +1,612 @@
+/*
+ * Wanted poster reward game.
+ *
+ * Idea: a sheriff's WANTED poster nailed to a saloon wall and covered in desert
+ * dust. The scanned product is the "outlaw"; scratching the dust reveals the bounty.
+ * Fonts: Rye for poster lettering, Bitter for everything else.
+ */
+
+/* ========== Tokens ========== */
+
+:root {
+  color-scheme: light;
+
+  --wall: #6b3a1f;
+  --wall-dark: #552c16;
+  --paper: #f1dfb5;
+  --ink: #2b1a0e;
+  --ink-soft: #3a2210;
+  --gold: #f5b301;
+  --rust: #c8371e;
+
+  --font-poster: Rye, Georgia, serif;
+  --font-body: Bitter, Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  overflow-x: clip;
+  font: 16px/1.5 var(--font-body);
+  color: var(--ink);
+  /* Canyon sky over red rock */
+  background: linear-gradient(180deg, #f9c46b 0%, #f39a45 45%, #c8642c 46%, #a24c22 100%);
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 24px 16px;
+}
+
+/* ========== Phone frame ========== */
+
+.phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  height: min(840px, calc(100svh - 48px));
+  min-height: 640px;
+  overflow: hidden;
+  border: 8px solid #1b1210;
+  border-radius: 36px;
+  box-shadow: 0 30px 60px rgba(60, 20, 0, 0.45);
+  user-select: none;
+  -webkit-user-select: none;
+  /* Saloon wall planks */
+  background:
+    repeating-linear-gradient(90deg, var(--wall) 0 62px, var(--wall-dark) 62px 66px),
+    var(--wall);
+}
+
+/* Warm lamp glow and darker corners */
+.phone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 200, 120, 0.28), transparent 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25), transparent 20%, transparent 75%, rgba(0, 0, 0, 0.35));
+}
+
+/* ========== Top bar ========== */
+
+.top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px 4px;
+}
+
+.balance-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 6px;
+  border: 3px solid #120a05;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.balance-pill svg {
+  width: 28px;
+  height: 28px;
+}
+
+.balance-pill.is-bumping {
+  animation: bump 0.35s;
+}
+
+.icon-button {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #120a05;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 800 14px var(--font-body);
+  cursor: pointer;
+}
+
+/* ========== Poster ========== */
+
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 6px 18px 0;
+}
+
+/* Wrapper carries the shadow, because clip-path on the poster would cut it off */
+.poster-hanger {
+  width: 100%;
+  max-width: 340px;
+  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.45));
+  transform: rotate(-1.2deg);
+  animation: swing 5s ease-in-out infinite;
+}
+
+.poster {
+  position: relative;
+  padding: 16px 20px 14px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(150, 90, 30, 0.18), transparent 30%),
+    radial-gradient(circle at 85% 70%, rgba(150, 90, 30, 0.2), transparent 35%),
+    radial-gradient(ellipse at center, #f6e7c4 40%, #e0c48c 100%);
+  /* Torn paper edges */
+  clip-path: polygon(
+    0 2%, 6% 0, 14% 1.5%, 24% 0, 37% 1%, 49% 0, 62% 1.6%, 74% 0, 86% 1.2%, 100% 0,
+    99% 12%, 100% 26%, 98.6% 40%, 100% 55%, 99% 70%, 100% 86%, 99% 100%,
+    86% 98.5%, 72% 100%, 58% 98.8%, 44% 100%, 30% 98.6%, 16% 100%, 0 99%,
+    1.2% 84%, 0 68%, 1% 52%, 0 36%, 1.4% 20%
+  );
+}
+
+.nail {
+  position: absolute;
+  top: 9px;
+  z-index: 3;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ddd, #555 60%, #222);
+}
+
+.nail--left { left: 16px; }
+.nail--right { right: 16px; }
+
+.poster-title {
+  margin: 4px 0 0;
+  font: clamp(40px, 12vw, 52px)/1 var(--font-poster);
+  letter-spacing: 2px;
+  color: var(--ink-soft);
+}
+
+.poster-subtitle {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+/* ----- Product portrait -----
+ * Any product image lands here. Packshots are fitted with some padding,
+ * photos (.is-photo) are cropped to fill. Both get the same sepia print look,
+ * so a phone snapshot still feels like part of the poster. */
+
+.portrait {
+  position: relative;
+  width: 78%;
+  aspect-ratio: 4 / 3.1;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 4px solid var(--ink-soft);
+  background: #e8d4a6;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  object-fit: contain;
+  filter: sepia(0.55) saturate(0.85) contrast(1.08) brightness(0.98);
+}
+
+.portrait.is-photo img {
+  padding: 0;
+  object-fit: cover;
+}
+
+/* Burnt edges and faint print lines on top of the image */
+.portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(110, 60, 20, 0.45) 100%),
+    repeating-linear-gradient(0deg, rgba(90, 50, 10, 0.05) 0 2px, transparent 2px 4px);
+}
+
+.product-name {
+  margin: 10px 0 0;
+  font: 22px/1.1 var(--font-poster);
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.bounty-label {
+  margin: 8px 0 6px;
+  font: 18px var(--font-poster);
+  color: var(--rust);
+}
+
+/* ----- Bounty badges and dust ----- */
+
+.slot-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 4px 6px;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 4px solid var(--ink-soft);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff6dc, #e9cf95);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.slot svg {
+  width: 70%;
+  height: 70%;
+}
+
+.slot.is-revealed {
+  animation: pop 0.4s;
+}
+
+.slot.is-winning {
+  box-shadow: 0 0 0 4px var(--gold), 0 0 24px 6px rgba(245, 179, 1, 0.8);
+}
+
+.dust-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  touch-action: none; /* keep the page from scrolling while scratching */
+  cursor: grab;
+}
+
+.paytable {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.paytable span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.paytable svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ========== Host (Miss Kiss) and Muffin ========== */
+
+.host {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 150px;
+  padding: 0 10px 10px;
+}
+
+.host-portrait {
+  flex: none;
+  width: 118px;
+}
+
+.speech-bubble {
+  position: relative;
+  flex: 1;
+  max-width: 220px;
+  margin-bottom: 54px;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #fff8e6;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.speech-bubble::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  bottom: 14px;
+  border: 8px solid transparent;
+  border-right: 12px solid var(--ink);
+}
+
+.muffin {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: auto;
+  height: 104px;
+}
+
+.reveal-all-button {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 3;
+  min-height: 32px;
+  transform: translateX(-50%);
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 700 14px var(--font-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ========== Result card ========== */
+
+.result-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 8, 0, 0.62);
+}
+
+.result-overlay.is-open {
+  display: grid;
+  animation: fade-in 0.3s;
+}
+
+.result-card {
+  width: 100%;
+  max-width: 330px;
+  padding: 18px 18px 20px;
+  border: 5px solid var(--ink);
+  border-radius: 22px;
+  background: var(--paper);
+  text-align: center;
+  animation: rise 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.result-card img {
+  height: 170px;
+  margin-top: -80px;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.3));
+}
+
+.result-card h2 {
+  margin: 6px 0 4px;
+  font: 30px/1.05 var(--font-poster);
+}
+
+.result-amount {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font: 800 44px/1 var(--font-body);
+  color: #8a5a00;
+}
+
+.result-amount svg {
+  width: 40px;
+  height: 40px;
+}
+
+.result-card p {
+  margin: 4px 0 14px;
+}
+
+.flying-coin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+
+/* ========== Buttons ========== */
+
+.button {
+  display: inline-block;
+  min-height: 48px;
+  padding: 10px 26px;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 18px var(--font-body);
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+}
+
+.button:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.button--small {
+  flex: none;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+
+.button:focus-visible,
+.icon-button:focus-visible,
+.product-option:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ========== Reviewer panel (demo only, not part of the member app) ========== */
+
+.reviewer-panel {
+  width: min(420px, 100%);
+  padding: 18px 20px;
+  border: 3px dashed #5a5a5a;
+  border-radius: 18px;
+  background: #f4f4f2;
+  color: #222;
+  font-family: system-ui, sans-serif;
+}
+
+.reviewer-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #222;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reviewer-panel h1 {
+  margin: 0 0 6px;
+  font: 26px/1.1 var(--font-poster);
+}
+
+.reviewer-panel h3 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+.reviewer-panel p,
+.reviewer-panel li {
+  font-size: 15px;
+}
+
+.product-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.product-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 2px solid #444;
+  border-radius: 10px;
+  background: #fff;
+  font: 600 12px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.product-option img {
+  width: 44px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.product-option.is-upload {
+  justify-content: center;
+}
+
+.product-option.is-active {
+  border-color: #222;
+  background: #ffe08a;
+}
+
+.reviewer-panel select,
+.reviewer-panel input[type="text"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid #444;
+  border-radius: 8px;
+  background: #fff;
+  font: 16px system-ui, sans-serif;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #555;
+}
+
+.note--error {
+  color: #b00020;
+  font-weight: 600;
+}
+
+details {
+  margin-top: 14px;
+}
+
+summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ========== Animations ========== */
+
+@keyframes bump { 50% { transform: scale(1.15); } }
+@keyframes swing { 50% { transform: rotate(0.6deg); } }
+@keyframes pop { 50% { transform: scale(1.14); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(40px) scale(0.9); } }
+
+/* ========== Responsive ========== */
+
+/* Phones: the game fills the screen, reviewer panel goes below */
+@media (max-width: 600px) {
+  .layout { padding: 0; gap: 16px; }
+  .phone { height: 100svh; min-height: 600px; border: 0; border-radius: 0; }
+  .reviewer-panel { border-radius: 0; border-width: 3px 0 0; }
+}
+
+/* Short screens: shrink the poster and the host */
+@media (max-height: 760px) {
+  .host { min-height: 120px; }
+  .host-portrait { width: 96px; }
+  .portrait { width: 66%; }
+  .poster-title { font-size: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-hanger { animation: none; }
+  * { animation-duration: 0.01s !important; }
+}
